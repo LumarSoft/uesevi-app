@@ -106,9 +106,10 @@ export default function Footer() {
           <p className="text-sm text-gray-500 font-semibold">
             Powered by{" "}
             <a
-              href="https://lumarsoft.com/es"
+              href="https://lumarsoft.com/"
               target="_blank"
-              className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 hover:underline"
+              rel="noopener noreferrer"
+              className="font-bold text-[#f67f2f] transition-colors hover:text-[#ffb96d]"
             >
               LumarSoft
             </a>
