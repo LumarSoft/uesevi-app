@@ -35,6 +35,18 @@ export interface Mejora {
 
 export const MEJORAS: Mejora[] = [
   {
+    fecha: "2026-12-21",
+    titulo: "Los afiliados en licencia vuelven a contarse",
+    detalle:
+      "Un afiliado con el estado de empleo en \"Licencia\" (o sin estado cargado) no aparecía en el listado de afiliados ni se contaba en la tarjeta del dashboard, aunque su empresa lo declarara todos los meses. Ahora cuenta todo afiliado que figure en la última declaración jurada de su empresa, sin importar ese estado. El total de empleados del dashboard se corrigió de la misma forma.",
+    dondeVerlo: [
+      "Dashboard → tarjeta \"Empleados afiliados\": el número ya los incluye.",
+      "Menú del panel → Usuarios → Afiliados: el buscador ya los encuentra por nombre, DNI o CUIL.",
+    ],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
     fecha: "2026-11-27",
     titulo: "Nueva sección \"Mejoras\" en el panel",
     detalle:
