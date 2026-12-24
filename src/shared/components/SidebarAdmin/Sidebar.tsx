@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { BotonOcultarMenu } from "@/shared/components/BotonOcultarMenu";
 import { SideNav } from "./Side-Nav";
 import { NavItemsAdmin } from "@/shared/constants/side-nav-admin";
+import { ETIQUETA_MENU_COLAPSADO } from "@/shared/constants/etiqueta-menu-colapsado";
 import { useSidebar } from "@/shared/hooks/useSidebar";
 import { fetchData } from "@/services/mysql/functions";
 
@@ -62,7 +63,7 @@ export default function Sidebar({ className }: SidebarProps) {
       >
         <div className="space-y-1 px-3 py-3">
           <SideNav
-            className="text-background opacity-0 transition-all duration-300 group-hover:z-50 group-hover:ml-4 group-hover:rounded group-hover:bg-foreground group-hover:p-2 group-hover:opacity-100"
+            className={ETIQUETA_MENU_COLAPSADO}
             items={NavItemsAdmin}
             CountCompaniesPending={CountCompaniesPending}
           />
