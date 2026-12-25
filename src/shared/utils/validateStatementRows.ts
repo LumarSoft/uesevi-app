@@ -9,7 +9,11 @@
  */
 
 import { REQUIRED_COLUMNS } from "@/modules/company/empleados/importacion/constants/excelSchema";
-import type { PlanillaDeclaracion } from "@/shared/utils/leerExcelDeclaracion";
+import {
+  impideCargar,
+  nombrarFilas,
+  type PlanillaDeclaracion,
+} from "@/shared/utils/leerExcelDeclaracion";
 
 export interface RowError {
   fila: number | null;
@@ -86,7 +90,8 @@ export const validateStatementRows = (
     filas: rows,
     numerosDeFila,
     columnas,
-  }: Pick<PlanillaDeclaracion, "filas" | "numerosDeFila" | "columnas">,
+    importesConError,
+  }: Omit<PlanillaDeclaracion, "sinUsar">,
   validCategories: string[] = []
 ): RowError[] => {
   const errors: RowError[] = [];
@@ -112,6 +117,16 @@ export const validateStatementRows = (
     );
     return errors;
   }
+
+  importesConError.filter(impideCargar).forEach(({ clave, filas }) => {
+    errors.push(
+      error(
+        null,
+        null,
+        `La columna ${FIELD_LABELS[clave]} no tiene ningún importe: hay errores de fórmula (#N/A, #REF!…) en ${nombrarFilas(filas)}. Corregilos en Excel, guardá el archivo y volvé a elegirlo.`
+      )
+    );
+  });
 
   const categories = new Map(
     validCategories

@@ -10,6 +10,7 @@ import {
   avisosDeColumnas,
   leerExcelDeclaracion,
   mensajeArchivoIlegible,
+  nombrarFilas,
 } from "../src/shared/utils/leerExcelDeclaracion.ts";
 
 // validateStatementRows importa las columnas obligatorias con el alias "@/".
@@ -129,6 +130,69 @@ test("un importe opcional con la columna vacía vale 0; sin la columna, falta", 
   const [error] = validateStatementRows(ausente, CATEGORIAS);
   assert.equal(error.fila, null);
   assert.match(error.mensaje, /Faltan columnas obligatorias.*Suma no remunerativa$/);
+});
+
+// Fórmulas rotas: SheetJS no las trae en las filas, como si estuvieran vacías.
+const conErrores = (filas, celdas, bookType = "xlsx") => {
+  const hoja = XLSX.utils.aoa_to_sheet(filas);
+  celdas.forEach((celda) => {
+    hoja[celda] = { t: "e", v: 0x17, w: "#REF!" };
+  });
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, "Hoja 1");
+  return leerExcelDeclaracion(new Blob([XLSX.write(libro, { type: "array", bookType })]));
+};
+
+test("una columna obligatoria con puros errores de fórmula no se carga en $0", async () => {
+  for (const bookType of ["xlsx", "biff8"]) {
+    const planilla = await conErrores([TITULOS, ANA, [], LUIS], ["H2", "H4"], bookType);
+    const errores = validateStatementRows(planilla, CATEGORIAS);
+    assert.equal(errores.length, 1);
+    // El panel no muestra el campo de los errores sin fila: va en el texto.
+    assert.equal(errores[0].fila, null);
+    assert.match(errores[0].mensaje, /^La columna Suma no remunerativa .*errores de fórmula .* en las filas 2 y 4\./);
+    assert.deepEqual(avisosDeColumnas(planilla), []);
+  }
+});
+
+test("con errores de fórmula en algunas filas se carga, pero avisa cuáles", async () => {
+  // Con una columna numérica en el título: JavaScript la ordena primero.
+  const planilla = await conErrores(
+    [["Legajo", 2024, ...TITULOS], [null, null, ...ANA], [null, null, ...LUIS]],
+    ["I2", "I3", "J3"]
+  );
+  assert.deepEqual(validateStatementRows(planilla, CATEGORIAS), []);
+  assert.deepEqual(planilla.filas.map((f) => [f.adicionales, f.suma_no_remunerativa]), [
+    [0, 20],
+    [0, undefined],
+  ]);
+  const avisos = avisosDeColumnas(planilla);
+  assert.equal(avisos.length, 2);
+  assert.match(avisos[0], /^La columna Adicionales .* en las filas 2 y 3: ahí se toma como \$0/);
+  assert.match(avisos[1], /^La columna Suma no remunerativa .* en la fila 3: /);
+});
+
+test("los errores fuera de los empleados o de los importes no molestan", async () => {
+  // Fila 4: fórmula arrastrada debajo del último empleado. J: columna ajena.
+  const planilla = await conErrores([TITULOS, ANA, LUIS], ["H4", "J2"]);
+  assert.deepEqual(planilla.importesConError, []);
+  assert.equal(planilla.filas.length, 2);
+  assert.deepEqual(validateStatementRows(planilla, CATEGORIAS), []);
+});
+
+test("nombra hasta diez filas", () => {
+  assert.equal(nombrarFilas([4]), "la fila 4");
+  assert.equal(nombrarFilas([4, 7, 9]), "las filas 4, 7 y 9");
+  assert.equal(
+    nombrarFilas(Array.from({ length: 13 }, (_, i) => i + 2)),
+    "las filas 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 y 3 más"
+  );
+});
+
+test("lee el archivo en un navegador sin Blob.arrayBuffer (Safari 13)", async () => {
+  const archivo = excel([TITULOS, ANA]);
+  archivo.arrayBuffer = undefined;
+  assert.equal((await leerExcelDeclaracion(archivo)).filas[0].nombre, "Ana");
 });
 
 test("avisa qué columnas con datos no se usan, sin inventar sinónimos", async () => {

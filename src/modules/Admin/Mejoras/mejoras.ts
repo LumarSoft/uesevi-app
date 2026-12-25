@@ -67,6 +67,17 @@ export const MEJORAS: Mejora[] = [
     tipo: "Corrección",
   },
   {
+    fecha: "2026-12-25",
+    titulo: "Errores más claros al cargar el Excel de la DDJJ",
+    detalle:
+      "Al cargar o rectificar una declaración, cada error dice la fila exacta del Excel, aunque haya filas en blanco, y se puede recorrer la lista completa. Apenas se elige el archivo se avisa si hay columnas que no se van a tener en cuenta o importes con errores de fórmula. También se distingue si el archivo está dañado, si tiene contraseña o si se cortó la conexión. Los títulos con un espacio de más o sin acento ahora se reconocen: antes esa columna podía quedar en $0 sin aviso.",
+    dondeVerlo: [
+      "Portal de empresas → pantalla de carga de la declaración, al elegir el archivo.",
+    ],
+    area: "Portal de empresas",
+    tipo: "Mejora",
+  },
+  {
     fecha: "2026-12-24",
     titulo: "La sesión dura tres horas",
     detalle:
