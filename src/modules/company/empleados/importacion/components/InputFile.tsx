@@ -35,7 +35,7 @@ import AvisoColumnasExcel from "@/shared/components/AvisoColumnasExcel";
 // "sin-confirmar": no contestó la API, no se sabe si la declaración se guardó.
 type ResultadoCarga = "ok" | "error" | "sin-confirmar";
 const MENSAJE_SIN_CONFIRMAR =
-  "No pudimos confirmar si la declaración se cargó. Fijate en Declaraciones antes de volver a intentar.";
+  "No pudimos confirmar si la declaración se cargó. Fijate en Historial de declaraciones antes de volver a intentar.";
 
 export const InputFile = ({
   month,

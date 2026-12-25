@@ -40,7 +40,7 @@ export default function SearchCard({
       if (s.empresa_eliminada) eliminadas.set(s.empresa_id, s.nombre_empresa);
     });
     return [
-      ...companies,
+      ...companies.filter(({ id }) => !eliminadas.has(id)),
       ...Array.from(eliminadas, ([id, nombre]) => ({
         id,
         nombre: `${nombre} (eliminada)`,

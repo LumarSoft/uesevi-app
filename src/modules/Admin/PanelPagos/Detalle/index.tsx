@@ -288,6 +288,8 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
                           <p className="min-w-[96px] text-xs text-muted-foreground">
                             Cobro de la DDJJ #{row.declaracion_jurada_id},
                             eliminada
+                            {row.suma_en_periodo === false &&
+                              ". No suma en estos totales: el mes ya cuenta otro cobro"}
                           </p>
                         ) : row.declaracion_jurada_id ? (
                           <button

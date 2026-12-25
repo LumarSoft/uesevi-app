@@ -95,6 +95,8 @@ export interface HistorialRow {
   observaciones: string | null;
   /** true => cobro cuya declaración se eliminó: no hay DDJJ para abrir ni editar. */
   ddjj_eliminada?: boolean;
+  /** false => no suma en los totales por período: el mes ya cuenta otro cobro. */
+  suma_en_periodo?: boolean;
 }
 
 /** GET /payments-panel/company/:idCompany — detalle. */

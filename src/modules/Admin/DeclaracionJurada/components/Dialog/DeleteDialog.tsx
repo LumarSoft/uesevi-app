@@ -29,7 +29,7 @@ export const DeleteDialog = ({
       if (result.ok) {
         toast.success(
           result.data?.cobroConservado
-            ? "Declaración jurada eliminada. El cobro se conservó en el Panel de Pagos."
+            ? "Declaración jurada eliminada. El cobro se sigue contando en el Panel de Pagos."
             : "Declaración jurada eliminada"
         );
         deleteStatement(statement.id);
@@ -61,8 +61,10 @@ export const DeleteDialog = ({
           </AlertDialogTitle>
           <AlertDialogDescription>
             Se borra la declaración con su nómina y no se puede deshacer. Si ya
-            tenía un pago confirmado en el Panel de Pagos, el cobro no se borra:
-            queda con la leyenda de que pertenecía a esta declaración.
+            tenía un pago confirmado en el Panel de Pagos, el cobro no se borra:{" "}
+            {statement.empresa_eliminada
+              ? "se sigue contando en los totales. Como la empresa está eliminada, después no vas a poder verlo ni desmarcarlo."
+              : "queda con la leyenda de que pertenecía a esta declaración."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
