@@ -16,7 +16,7 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 
 const InteresesDialog = ({ declaracion }: { declaracion: IDeclaracion }) => {
-  const [newDate, setNewDate] = useState(declaracion.fecha_pago);
+  const [newDate, setNewDate] = useState("");
 
   const subtotal = parseFloat(declaracion.subtotal ?? "0");
   const interest = parseFloat(declaracion.interes ?? "0");
@@ -24,7 +24,7 @@ const InteresesDialog = ({ declaracion }: { declaracion: IDeclaracion }) => {
 
   const handleSave = async () => {
     const formData = new FormData();
-    formData.append("fecha", String(newDate));
+    formData.append("fecha", newDate);
 
     try {
       const result = await updateData(
@@ -34,17 +34,26 @@ const InteresesDialog = ({ declaracion }: { declaracion: IDeclaracion }) => {
       );
 
       if (!result.ok) {
-        toast.error("Fecha de pago actualizada");
+        toast.error(result.message || "No se pudo actualizar la fecha de pago");
+        return;
       }
 
-      toast.success("Fecha de pago actualizada");
+      const interes = result.data?.interes;
+      toast.success(
+        interes == null
+          ? "Fecha de pago actualizada"
+          : `Fecha de pago actualizada. Intereses: ${Number(
+              interes
+            ).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}`
+      );
     } catch (error) {
-      console.log(error);
+      console.error("Error al actualizar la fecha de pago:", error);
+      toast.error("No se pudo actualizar la fecha de pago");
     }
   };
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={(abierto) => abierto && setNewDate("")}>
       <DialogTrigger asChild>
         <Button>
           <svg
@@ -123,16 +132,24 @@ const InteresesDialog = ({ declaracion }: { declaracion: IDeclaracion }) => {
         </div>
         <div>
           <h4>Nueva fecha de pago</h4>
-          <Input type="date" onChange={(e) => setNewDate(e.target.value)} />
+          <Input
+            type="date"
+            value={newDate}
+            onChange={(e) => setNewDate(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            El interés se cuenta desde el vencimiento original del período (último
+            día del mes siguiente), aunque se haya prorrogado.
+          </p>
         </div>
         <DialogFooter className="w-full">
-          <DialogClose className="w-full">
+          <DialogClose asChild>
             <Button className="w-full" variant={"destructive"}>
               Cerrar
             </Button>
           </DialogClose>
-          <DialogClose className="w-full">
-            <Button className="w-full" onClick={handleSave}>
+          <DialogClose asChild>
+            <Button className="w-full" onClick={handleSave} disabled={!newDate}>
               Guardar
             </Button>
           </DialogClose>

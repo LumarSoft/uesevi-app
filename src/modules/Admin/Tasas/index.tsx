@@ -14,14 +14,17 @@ const TasasModule = ({ data }: { data: ITasas[] }) => {
     e.preventDefault();
 
     const formData = new FormData();
-    formData.append("percentage", percentage);
+    formData.append("percentage", String(percentage).trim().replace(",", "."));
 
     const result = await updateData("rates/:id", data[0].id, formData);
 
     if (result.ok) {
-      toast.success("Tasa actualizada");
+      // Se muestra lo que quedó guardado, no lo que se escribió.
+      const guardada = result.data?.porcentaje ?? percentage;
+      setPercentage(String(guardada));
+      toast.success(`Tasa actualizada: ${String(guardada).replace(".", ",")}% diario`);
     } else {
-      toast.error("Error al actualizar la tasa");
+      toast.error(result.message || "Error al actualizar la tasa");
     }
   };
 
@@ -41,7 +44,7 @@ const TasasModule = ({ data }: { data: ITasas[] }) => {
         </div>
         <div>
           <span>
-            <i>Por favor, ingresar 6 decimales.</i>
+            <i>Tasa diaria, con hasta 6 decimales. Ejemplo: 0,091667</i>
           </span>
         </div>
         <div>
@@ -59,6 +62,7 @@ const TasasModule = ({ data }: { data: ITasas[] }) => {
                     id="tasa"
                     name="tasa"
                     value={percentage}
+                    inputMode="decimal"
                     required
                     className="w-full mt-2"
                     onChange={(e) => setPercentage(e.target.value)}

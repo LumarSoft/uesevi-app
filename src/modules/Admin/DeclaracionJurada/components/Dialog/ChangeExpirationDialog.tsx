@@ -39,14 +39,18 @@ export const ChangeExpiration = ({
 
       if (result.ok) {
         toast.success("Fecha de vencimiento actualizada");
+      } else {
+        toast.error(result.message || "No se pudo actualizar el vencimiento");
       }
     } catch (error) {
       console.error(error);
+      toast.error("No se pudo actualizar el vencimiento");
     }
   };
 
   return (
-    <AlertDialog>
+    // Se vacía al abrir: si no, quedaba guardada una fecha elegida y cancelada.
+    <AlertDialog onOpenChange={(abierto) => abierto && setNewExpiration("")}>
       <AlertDialogTrigger asChild>
         <Button>
           <CalendarClock />
@@ -66,6 +70,7 @@ export const ChangeExpiration = ({
           Nueva fecha de vencimiento:
           <Input
             type="date"
+            value={newExpiration}
             onChange={(e) => {
               setNewExpiration(e.target.value);
             }}
@@ -74,7 +79,9 @@ export const ChangeExpiration = ({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleChange}>Continue</AlertDialogAction>
+          <AlertDialogAction onClick={handleChange} disabled={!newExpiration}>
+            Continue
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

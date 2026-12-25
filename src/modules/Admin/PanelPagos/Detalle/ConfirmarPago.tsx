@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +20,7 @@ import {
   ProposalResponse,
   InterestPreview,
 } from "@/shared/types/PaymentsPanel";
-import { formatCurrency, mesLargo } from "../helpers";
+import { formatCurrency, mesLargo, totalDelPago } from "../helpers";
 
 interface Props {
   open: boolean;
@@ -49,15 +49,53 @@ export default function ConfirmarPago({
   const [observaciones, setObservaciones] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Mientras se calcula el interés no se puede guardar: el total que se ve
+  // todavía no es el que quedaría registrado.
+  const [calculando, setCalculando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Evita que el auto-cálculo pise los valores recién traídos del backend
-  // apenas se abre el diálogo (el effect de fechaPago dispararía de inmediato).
-  const [hidratado, setHidratado] = useState(false);
+  // Último cálculo pedido: si después se cambia la fecha o se escribe el interés
+  // a mano, se descarta la respuesta que llegue tarde.
+  const calculoRef = useRef(0);
 
   // Normaliza la fecha que llega del backend (ISO / datetime) al formato que
   // espera <input type="date">. Sin esto el input queda vacío y se pierde.
   const aInputDate = (v: string | null | undefined) =>
     v ? String(v).slice(0, 10) : "";
+
+  // Pide el interés automático para una fecha. Al abrir sólo se usa si el período
+  // todavía no tiene nada guardado en el Panel: antes se recalculaba siempre, y un
+  // interés acordado a mano se reemplazaba solo y "Guardar cambios" lo pisaba.
+  const recalcularInteres = (ddjjId: number | null | undefined, fecha: string) => {
+    const calculo = ++calculoRef.current;
+    setError(null);
+    if (!fecha || !ddjjId) {
+      setCalculando(false);
+      return;
+    }
+    setCalculando(true);
+    // Vacío mientras se calcula: si se guarda antes de la respuesta, o si falla, no
+    // se manda un interés de otra fecha y lo calcula la API.
+    setIntereses("");
+    const fd = new FormData();
+    fd.append("declaracion_jurada_id", String(ddjjId));
+    fd.append("fecha_pago", fecha);
+    postData("payments-panel/interest/preview", fd)
+      .then((res) => {
+        if (calculo !== calculoRef.current) return;
+        const data: InterestPreview = res?.data;
+        setCalculando(false);
+        if (data) setIntereses(String(data.interes));
+        else {
+          setError(
+            "No se pudo mostrar el interés. Si guardás igual, el sistema lo calcula y lo suma al total."
+          );
+        }
+      })
+      .catch((e) => {
+        console.error("Error preview interés:", e);
+        if (calculo === calculoRef.current) setCalculando(false);
+      });
+  };
 
   // Cargar el estado actual del período: propuesta desde la DDJJ vigente MÁS lo
   // que ya se haya guardado en el panel (fecha, intereses, observaciones), para
@@ -66,7 +104,8 @@ export default function ConfirmarPago({
     if (!open) return;
     setError(null);
     setLoading(true);
-    setHidratado(false);
+    setCalculando(false);
+    calculoRef.current++;
     fetchData(`payments-panel/proposal/${idCompany}/${year}/${month}`)
       .then((res) => {
         const p: ProposalResponse = res?.data;
@@ -74,50 +113,53 @@ export default function ConfirmarPago({
         setFas(p ? String(p.fas) : "");
         setSolidario(p ? String(p.solidario) : "");
         setSindical(p ? String(p.sindical) : "");
-        setIntereses(p && p.intereses ? String(p.intereses) : "");
-        setFechaPago(aInputDate(p?.fecha_pago));
+        // Ya guardado en el panel: se muestra tal cual, también si es 0 (vacío
+        // haría que la API lo volviera a calcular al guardar).
+        const guardado = p?.pagos_panel_id != null;
+        const fecha = aInputDate(p?.fecha_pago);
+        setIntereses(p && (guardado || p.intereses) ? String(p.intereses) : "");
+        setFechaPago(fecha);
+        if (p && !guardado && p.aplica_interes) {
+          recalcularInteres(p.declaracion_jurada_id, fecha);
+        }
         setObservaciones(p?.observaciones ?? "");
         // Default: las pendientes (a completar) calculan interés; las ya
         // pagadas no, para no modificarles el importe que ya cobraron.
         setAplicaInteres(p ? p.aplica_interes : true);
       })
       .catch((e) => setError(e?.message || "Error al cargar la propuesta"))
-      .finally(() => {
-        setLoading(false);
-        setHidratado(true);
-      });
+      .finally(() => setLoading(false));
   }, [open, idCompany, year, month]);
 
-  // Checkbox destildado => la declaración no lleva interés: el importe se pone
-  // en 0 y el campo queda bloqueado. Es lo que hace falta para completar
-  // declaraciones viejas ya cobradas sin inflarles el importe.
-  useEffect(() => {
-    if (!hidratado) return;
-    if (!aplicaInteres) setIntereses("0");
-  }, [aplicaInteres, hidratado]);
+  const cambiarFecha = (fecha: string) => {
+    setFechaPago(fecha);
+    if (aplicaInteres) recalcularInteres(proposal?.declaracion_jurada_id, fecha);
+  };
 
-  // Al cambiar la fecha de pago, recalcular intereses — sólo si corresponde.
-  // Con el checkbox destildado no se llama al preview y el importe queda en 0.
-  useEffect(() => {
-    if (!hidratado) return;
-    if (!aplicaInteres) return;
-    if (!fechaPago || !proposal?.declaracion_jurada_id) return;
-    const fd = new FormData();
-    fd.append("declaracion_jurada_id", String(proposal.declaracion_jurada_id));
-    fd.append("fecha_pago", fechaPago);
-    postData("payments-panel/interest/preview", fd)
-      .then((res) => {
-        const data: InterestPreview = res?.data;
-        if (data) setIntereses(String(data.interes));
-      })
-      .catch((e) => console.error("Error preview interés:", e));
-  }, [fechaPago, aplicaInteres, hidratado, proposal?.declaracion_jurada_id]);
+  // Destildado => la declaración no lleva interés: el importe queda en 0 y el
+  // campo, bloqueado. Es lo que hace falta para completar declaraciones viejas
+  // ya cobradas sin inflarles el importe.
+  const cambiarAplicaInteres = (aplica: boolean) => {
+    setAplicaInteres(aplica);
+    if (aplica) {
+      recalcularInteres(proposal?.declaracion_jurada_id, fechaPago);
+    } else {
+      calculoRef.current++;
+      setCalculando(false);
+      setError(null);
+      setIntereses("0");
+    }
+  };
 
-  const total =
-    (Number(fas) || 0) +
-    (Number(solidario) || 0) +
-    (Number(sindical) || 0) +
-    (Number(intereses) || 0);
+  const total = totalDelPago(
+    proposal,
+    {
+      fas: Number(fas) || 0,
+      solidario: Number(solidario) || 0,
+      sindical: Number(sindical) || 0,
+    },
+    Number(intereses) || 0
+  );
 
   const sinDdjj = proposal?.estado === "Sin DDJJ" || !proposal?.declaracion_jurada_id;
   // Ya confirmado: el diálogo pasa a modo edición (se puede corregir la fecha
@@ -217,7 +259,7 @@ export default function ConfirmarPago({
               <Input
                 type="date"
                 value={fechaPago}
-                onChange={(e) => setFechaPago(e.target.value)}
+                onChange={(e) => cambiarFecha(e.target.value)}
               />
             </div>
             <div>
@@ -228,7 +270,11 @@ export default function ConfirmarPago({
                 type="number"
                 value={intereses}
                 disabled={!aplicaInteres}
-                onChange={(e) => setIntereses(e.target.value)}
+                onChange={(e) => {
+                  calculoRef.current++;
+                  setCalculando(false);
+                  setIntereses(e.target.value);
+                }}
                 className={
                   aplicaInteres
                     ? "border-amber-400 focus-visible:ring-amber-400"
@@ -241,7 +287,7 @@ export default function ConfirmarPago({
                 <Checkbox
                   id="aplica-interes"
                   checked={aplicaInteres}
-                  onCheckedChange={(v) => setAplicaInteres(v === true)}
+                  onCheckedChange={(v) => cambiarAplicaInteres(v === true)}
                   className="mt-0.5"
                 />
                 <div className="space-y-1">
@@ -261,7 +307,11 @@ export default function ConfirmarPago({
             </div>
             <div>
               <Label>Total (incluye intereses)</Label>
-              <Input value={formatCurrency(total)} readOnly className="font-semibold" />
+              <Input
+                value={calculando ? "Calculando…" : formatCurrency(total)}
+                readOnly
+                className="font-semibold"
+              />
             </div>
             <div className="sm:col-span-3">
               <Label>Observaciones</Label>
@@ -280,20 +330,20 @@ export default function ConfirmarPago({
           <DialogFooter className="gap-2">
             {yaPagado ? (
               // Ya está confirmado: sólo se guardan las correcciones.
-              <Button disabled={saving} onClick={() => handleSave(false)}>
+              <Button disabled={saving || calculando} onClick={() => handleSave(false)}>
                 {saving ? "Guardando…" : "Guardar cambios"}
               </Button>
             ) : (
               <>
                 <Button
                   variant="outline"
-                  disabled={saving}
+                  disabled={saving || calculando}
                   onClick={() => handleSave(false)}
                 >
                   Guardar ajuste
                 </Button>
                 <Button
-                  disabled={saving || !fechaPago}
+                  disabled={saving || calculando || !fechaPago}
                   onClick={() => handleSave(true)}
                 >
                   {saving ? "Guardando…" : "Confirmar pago"}

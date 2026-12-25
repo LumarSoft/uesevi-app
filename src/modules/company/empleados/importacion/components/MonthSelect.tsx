@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { periodoAnterior } from "@/shared/utils/periodoAnterior";
 import { IStatementResponse } from "..";
 
 const MonthSelect = ({
@@ -27,27 +28,16 @@ const MonthSelect = ({
     return months[month - 1];
   }
 
-  function getPreviousMonth() {
-    const currentDate = new Date();
-    const previousMonth = new Date(
-      currentDate.setMonth(currentDate.getMonth() - 1)
-    );
-    return {
-      month: previousMonth.getMonth() + 1,
-      year: previousMonth.getFullYear(),
-    };
-  }
-
   useEffect(() => {
     if (statementsData.status === "NO_STATEMENTS" && (!selectedMonth || !selectedYear)) {
-      const { month, year } = getPreviousMonth();
+      const { month, year } = periodoAnterior();
       onMonthSelect(month, year);
     }
   }, [statementsData, selectedMonth, selectedYear, onMonthSelect]);
 
-  // Para el caso NO_STATEMENTS, mostrar solo diciembre del año anterior
+  // Para el caso NO_STATEMENTS, ofrecer sólo el mes anterior al actual
   if (statementsData.status === "NO_STATEMENTS") {
-    const { month, year } = getPreviousMonth();
+    const { month, year } = periodoAnterior();
     return (
       <div className="space-y-2">
         <label className="text-sm font-medium">

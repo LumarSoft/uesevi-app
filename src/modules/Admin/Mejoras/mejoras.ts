@@ -35,6 +35,60 @@ export interface Mejora {
 
 export const MEJORAS: Mejora[] = [
   {
+    fecha: "2026-12-24",
+    titulo: "Empresas deudoras muestra sólo la deuda real",
+    detalle:
+      "La pantalla sumaba también declaraciones ya rectificadas, meses que todavía no vencían y pagos ya confirmados en el Panel de Pagos, y no descontaba los pagos parciales: el total quedaba muy por encima de lo que se debía. Ahora cuenta sólo lo vencido y sin cobrar desde 2025, e indica cuántos períodos debe cada empresa. No incluye el interés por mora, que se calcula al cargar el pago.",
+    dondeVerlo: ["Menú del panel → Empresas deudoras."],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "El Panel de Pagos avisa si una empresa debe de otro año",
+    detalle:
+      "El panel muestra un año por vez, así que al cambiar de año todas las empresas iban a figurar \"Al día\" aunque debieran meses del anterior. Ahora \"Al día\" también tiene en cuenta lo vencido de otros años, desde 2025, y si la empresa debe de otro año aparece \"Debe 2026\" (o el que corresponda).",
+    dondeVerlo: [
+      "Panel de Pagos → última columna de la grilla: al pasar el mouse por \"Debe 2026\" se ve cuántos meses son.",
+      "Para ver esos meses, elegir ese año en el filtro: se muestran desde enero.",
+    ],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "Editar un pago ya no cambia el interés",
+    detalle:
+      "Al abrir un pago guardado, el interés acordado a mano se reemplazaba solo por el automático, y al guardar cambiaba el importe. Ahora se mantiene lo guardado y sólo se recalcula si se cambia la fecha de pago o se vuelve a tildar \"Calcular interés por mora\".",
+    dondeVerlo: ["Panel de Pagos → una empresa → \"Editar\" en el historial de pagos."],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "Intereses de declaraciones de años anteriores",
+    detalle:
+      "En Declaraciones, al cargar la fecha de pago de un período de un año anterior el interés quedaba en $0 y el vencimiento se corría un año. Ahora se calcula igual que en el Panel de Pagos y el vencimiento no se toca. Las declaraciones cargadas antes de este cambio no se modificaron.",
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "La tasa de interés acepta coma",
+    detalle:
+      "Si se escribía la tasa con coma (0,2) se guardaba como 0% sin avisar. Ahora se puede usar coma o punto, no se acepta un valor vacío, cero o mayor a 1% diario, y al guardar se muestra la tasa que quedó.",
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "Las empresas inactivas ya no pueden ingresar",
+    detalle:
+      "Una empresa puesta en \"Inactivo\" seguía pudiendo entrar al portal y presentar declaraciones. Ahora ve un aviso para comunicarse con UESEVI. Para que vuelva a entrar, hay que activarla. Tampoco puede entrar al panel un administrador dado de baja.",
+    area: "Todo el sistema",
+    tipo: "Seguridad",
+  },
+  {
     fecha: "2026-12-21",
     titulo: "Los afiliados en licencia vuelven a contarse",
     detalle:
