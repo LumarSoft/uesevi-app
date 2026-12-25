@@ -36,6 +36,14 @@ export interface Mejora {
 export const MEJORAS: Mejora[] = [
   {
     fecha: "2026-12-25",
+    titulo: "Cargar o corregir un mes viejo ya no cambia los empleados actuales",
+    detalle:
+      "Cuando una empresa cargaba o rectificaba una declaración de un mes anterior, sus empleados vigentes quedaban reemplazados por los de ese mes hasta la próxima carga. Ahora los empleados vigentes son siempre los de la declaración del mes más reciente. La del mes viejo se guarda completa, con sus empleados y sus importes, como siempre.",
+    area: "Todo el sistema",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-25",
     titulo: "Eliminar una declaración cobrada ya no borra el cobro",
     detalle:
       "Al eliminar una declaración que tenía el pago confirmado, el cobro desaparecía de los totales. Ahora se conserva, con la leyenda de a qué declaración pertenecía. Si después se presenta de nuevo ese mes, al confirmar el pago se avisa que ya había un cobro, para no contarlo dos veces.",
