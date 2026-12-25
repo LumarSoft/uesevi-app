@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import * as XLSX from "xlsx";
 import { toast } from "react-toastify";
 import { postData, fetchData } from "@/services/mysql/functions";
 import { userStore } from "@/shared/stores/userStore";
@@ -20,12 +19,25 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, FileSpreadsheet, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
-import { REQUIRED_COLUMNS, CATEGORIAS_PERMITIDAS } from "../../../../empleados/importacion/constants/excelSchema";
+import { CATEGORIAS_PERMITIDAS } from "../../../../empleados/importacion/constants/excelSchema";
 import {
+  erroresDeLaApi,
   validateStatementRows,
   type RowError,
 } from "@/shared/utils/validateStatementRows";
+import {
+  leerExcelDeclaracion,
+  mensajeArchivoIlegible,
+  type PlanillaDeclaracion,
+} from "@/shared/utils/leerExcelDeclaracion";
 import StatementErrorsPanel from "@/shared/components/StatementErrorsPanel";
+import AvisoColumnasExcel from "@/shared/components/AvisoColumnasExcel";
+
+// "sin-confirmar": no contestó la API, no se sabe si la declaración se guardó.
+type ResultadoCarga = "ok" | "error" | "sin-confirmar";
+const MENSAJE_SIN_CONFIRMAR =
+  "No pudimos confirmar si la rectificación se cargó. Fijate en Historial de declaraciones antes de volver a intentar.";
+
 export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,6 +47,7 @@ export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
   const router = useRouter();
   // Errores de la última carga (validación local o respuesta de la API).
   const [errors, setErrors] = useState<RowError[]>([]);
+  const [sinConfirmar, setSinConfirmar] = useState(false);
   const errorsRef = useRef<HTMLDivElement | null>(null);
 
   // Si la carga falla, llevamos la vista al detalle de errores: el panel queda
@@ -45,10 +58,13 @@ export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
     }
   }, [errors]);
 
-  const sendJson = async (data: any[]): Promise<boolean> => {
+  const sendJson = async ({
+    filas,
+    numerosDeFila,
+  }: PlanillaDeclaracion): Promise<ResultadoCarga> => {
     const formData = new FormData();
 
-    data.forEach((item, index) => {
+    filas.forEach((item, index) => {
       Object.entries(item).forEach(([key, value]) => {
         formData.append(`employees[${index}][${key}]`, value as any);
       });
@@ -59,136 +75,63 @@ export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
     formData.append("year", statement.year.toString());
     formData.append("month", statement.mes.toString());
 
-    try {
-      const result = await postData("statements/rectifications", formData);
-      if (result.ok) {
-        return true;
-      }
+    // postData no lanza: un corte de conexión también vuelve como `ok: false`.
+    const result = await postData("statements/rectifications", formData);
+    if (result.ok) return "ok";
 
-      // La API vuelve a validar el archivo y puede devolver el detalle fila por
-      // fila; si no, mostramos el motivo que informó el servidor.
-      setErrors(
-        Array.isArray(result.errors) && result.errors.length > 0
-          ? result.errors
-          : [
-              {
-                fila: null,
-                campo: null,
-                mensaje:
-                  result.message ||
-                  "El servidor rechazó la rectificación. No se guardó ningún dato.",
-              },
-            ]
-      );
-      return false;
-    } catch (error) {
-      console.error("Error al enviar el formulario:", error);
-      setErrors([
-        {
-          fila: null,
-          campo: null,
-          mensaje:
-            "No se pudo contactar al servidor. La rectificación no se guardó: revisá tu conexión e intentá de nuevo.",
-        },
-      ]);
-      return false;
-    }
+    // La API vuelve a validar el archivo y puede devolver el detalle fila por
+    // fila; si no, mostramos el motivo que informó el servidor.
+    const rechazo = erroresDeLaApi(result, numerosDeFila);
+    setSinConfirmar(!rechazo);
+    setErrors(
+      rechazo ?? [{ fila: null, campo: null, mensaje: MENSAJE_SIN_CONFIRMAR }]
+    );
+    return rechazo ? "error" : "sin-confirmar";
   };
 
   // Función para cambiar el archivo seleccionado
   const changeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
+    // Para poder elegir de nuevo el mismo archivo después de corregirlo.
+    e.target.value = "";
     if (selectedFile) {
       setFile(selectedFile);
       setErrors([]);
     }
   };
 
-  // Función para formatear las claves reemplazando espacios por guiones bajos
-  const formatKeys = (data: any[]): any[] => {
-    return data.map((row) => {
-      const newRow: { [key: string]: any } = {};
-      Object.keys(row).forEach((key) => {
-        const newKey = key
-          .toLowerCase() // Convertir a minúsculas (opcional)
-          .replace(/\s+/g, "_") // Reemplazar espacios por "_"
-          .replace(/[^\w_]/g, ""); // Eliminar caracteres no alfanuméricos excepto "_"
-        newRow[newKey] = row[key];
-      });
-      
-      REQUIRED_COLUMNS.forEach((col) => {
-        if (col === "adicionales" && (newRow[col] === undefined || newRow[col] === "")) {
-          newRow[col] = 0;
-        }
-      });
-      
-      return newRow;
-    });
-  };
-
   // Función para procesar y subir el archivo Excel
-  const uploadExcel = async (file: File): Promise<boolean> => {
+  const uploadExcel = async (file: File): Promise<ResultadoCarga> => {
+    let planilla: PlanillaDeclaracion;
     try {
-      const data = await new Promise<any[]>((resolve, reject) => {
-        const fileReader = new FileReader();
-        fileReader.readAsArrayBuffer(file);
-
-        fileReader.onload = (e) => {
-          if (!e.target) {
-            return reject("No se pudo leer el archivo");
-          }
-          const bufferArray = e.target.result;
-          const wb = XLSX.read(bufferArray, { type: "buffer" });
-          const wsname = wb.SheetNames[0];
-          const ws = wb.Sheets[wsname];
-          const data = XLSX.utils.sheet_to_json(ws);
-          resolve(data);
-        };
-
-        fileReader.onerror = (error) => {
-          reject(error);
-        };
-      });
-
-      const formattedData = formatKeys(data);
-
-      // Categorías REALES del sistema (GET /category). Si la API no responde se
-      // usa la lista local como fallback para no bloquear la carga.
-      const categoriasResult = await fetchData("category");
-      const categoriasValidas: string[] =
-        categoriasResult?.ok && Array.isArray(categoriasResult.data)
-          ? categoriasResult.data
-              .map((c: any) => c?.nombre)
-              .filter((n: any): n is string => Boolean(n))
-          : CATEGORIAS_PERMITIDAS;
-
-      // Validamos TODAS las filas con las mismas reglas que aplica la API.
-      const validationErrors = validateStatementRows(
-        formattedData,
-        categoriasValidas
-      );
-
-      if (validationErrors.length > 0) {
-        setErrors(validationErrors);
-        return false;
-      }
-
-      setErrors([]);
-
-      // Aquí se lo enviamos a la función para enviar a la API y esperamos a que termine
-      return await sendJson(formattedData); // Retorna el resultado de sendJson
+      planilla = await leerExcelDeclaracion(file);
     } catch (error) {
       console.error(error);
       setErrors([
-        {
-          fila: null,
-          campo: null,
-          mensaje:
-            "No se pudo leer el archivo. Verificá que sea un Excel válido (.xlsx o .xls) y que la primera hoja tenga los datos.",
-        },
+        { fila: null, campo: null, mensaje: mensajeArchivoIlegible(error) },
       ]);
-      return false; // Retorna false si hay un error
+      return "error";
     }
+
+    // Categorías REALES del sistema (GET /category). Si la API no responde se
+    // usa la lista local como fallback para no bloquear la carga.
+    const categoriasResult = await fetchData("category");
+    const categoriasValidas: string[] =
+      categoriasResult?.ok && Array.isArray(categoriasResult.data)
+        ? categoriasResult.data
+            .map((c: any) => c?.nombre)
+            .filter((n: any): n is string => Boolean(n))
+        : CATEGORIAS_PERMITIDAS;
+
+    // Validamos TODAS las filas con las mismas reglas que aplica la API.
+    const validationErrors = validateStatementRows(planilla, categoriasValidas);
+
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return "error";
+    }
+
+    return await sendJson(planilla);
   };
 
   // Función para manejar la subida del archivo
@@ -203,17 +146,23 @@ export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
 
     setLoading(true);
     setIsUploading(true);
+    setErrors([]);
+    setSinConfirmar(false);
 
-    const isFinish = await uploadExcel(file);
+    const resultado = await uploadExcel(file);
 
     setLoading(false);
     setIsUploading(false);
 
     // Solo confirmamos si la API respondió OK: antes se avisaba "Archivo subido
     // correctamente" aunque el backend hubiera hecho rollback.
-    if (isFinish) {
+    if (resultado === "ok") {
       toast.success("Declaración jurada rectificada correctamente");
       return router.push("/empresa/declaraciones");
+    }
+
+    if (resultado === "sin-confirmar") {
+      return toast.warning(MENSAJE_SIN_CONFIRMAR, { autoClose: 8000 });
     }
 
     toast.error(
@@ -333,10 +282,13 @@ export const InputFile = ({ statement }: { statement: IInfoDeclaracion }) => {
           </div>
         </div>
 
+        <AvisoColumnasExcel file={file} />
+
         {/* Detalle de errores de la última carga */}
         <div ref={errorsRef}>
           <StatementErrorsPanel
             errors={errors}
+            sinConfirmar={sinConfirmar}
             title="No se pudo rectificar la declaración jurada"
             onDismiss={() => setErrors([])}
           />

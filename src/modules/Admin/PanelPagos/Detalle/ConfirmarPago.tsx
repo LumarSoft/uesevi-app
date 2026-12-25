@@ -230,6 +230,14 @@ export default function ConfirmarPago({
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {(proposal?.cobro_eliminada ?? 0) > 0 && (
+              <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-3">
+                Este mes ya tiene un cobro de{" "}
+                {formatCurrency(proposal?.cobro_eliminada)} de una declaración
+                eliminada. Si es el mismo pago, primero desmarcalo en el
+                historial para no contarlo dos veces.
+              </p>
+            )}
             <div>
               <Label>Importe FAS</Label>
               <Input

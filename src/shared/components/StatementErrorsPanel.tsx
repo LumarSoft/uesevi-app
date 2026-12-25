@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle, XCircle } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import type { RowError } from "@/shared/utils/validateStatementRows";
 
@@ -16,10 +15,13 @@ import type { RowError } from "@/shared/utils/validateStatementRows";
 export const StatementErrorsPanel = ({
   errors,
   title = "No se pudo cargar la declaración jurada",
+  sinConfirmar = false,
   onDismiss,
 }: {
   errors: RowError[];
   title?: string;
+  /** No hubo respuesta de la API: no se sabe si la declaración se guardó. */
+  sinConfirmar?: boolean;
   onDismiss?: () => void;
 }) => {
   if (!errors || errors.length === 0) return null;
@@ -45,13 +47,20 @@ export const StatementErrorsPanel = ({
       <div className="flex items-start gap-3">
         <XCircle className="h-6 w-6 flex-shrink-0 text-red-600" />
         <div className="flex-1 min-w-0">
-          <h3 className="text-lg font-semibold text-red-800">{title}</h3>
-          <p className="text-sm text-red-700">
-            {errors.length === 1
-              ? "Se encontró 1 error en el archivo."
-              : `Se encontraron ${errors.length} errores en el archivo.`}{" "}
-            No se guardó ningún dato: corregí el Excel y volvé a subirlo.
-          </p>
+          <h3 className="text-lg font-semibold text-red-800">
+            {sinConfirmar ? "No recibimos respuesta del sistema" : title}
+          </h3>
+          {!sinConfirmar && (
+            <p className="text-sm text-red-700">
+              {rows.length === 0
+                ? "No se guardó ningún dato."
+                : `${
+                    errors.length === 1
+                      ? "Se encontró 1 error en el archivo."
+                      : `Se encontraron ${errors.length} errores en el archivo.`
+                  } No se guardó ningún dato: corregí el Excel y volvé a subirlo.`}
+            </p>
+          )}
         </div>
         {onDismiss && (
           <Button
@@ -66,7 +75,13 @@ export const StatementErrorsPanel = ({
         )}
       </div>
 
-      <ScrollArea className="mt-4 max-h-72 pr-3">
+      {/* No usar ScrollArea: con max-h (sin alto fijo) no se desplaza. */}
+      <div
+        role="region"
+        aria-label="Detalle de errores"
+        tabIndex={0}
+        className="mt-4 max-h-72 overflow-y-auto rounded-md pr-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+      >
         <ul className="space-y-2">
           {generalErrors.map((error, index) => (
             <li
@@ -100,7 +115,7 @@ export const StatementErrorsPanel = ({
             </li>
           ))}
         </ul>
-      </ScrollArea>
+      </div>
     </div>
   );
 };

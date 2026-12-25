@@ -24,11 +24,14 @@ export default function DeclaracionesModule({
     const savedState = sessionStorage.getItem("searchState");
     if (savedState) {
       const { filteredStatements } = JSON.parse(savedState);
-      const validFilteredStatements = filteredStatements.filter(
-        (filtered: IDeclaracion) =>
-          statements.some((original) => original.id === filtered.id)
+      const idsFiltrados = new Set(
+        filteredStatements.map((filtered: IDeclaracion) => filtered.id)
       );
-      setStatementsState(validFilteredStatements);
+      // Las filas recién traídas y no las guardadas: si la empresa se eliminó
+      // después de buscar, la copia guardada no tiene la leyenda.
+      setStatementsState(
+        statements.filter((statement) => idsFiltrados.has(statement.id))
+      );
     } else {
       // Si no hay filtros guardados, usar todos los statements
       setStatementsState(statements);

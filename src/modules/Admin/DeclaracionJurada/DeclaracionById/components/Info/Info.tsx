@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { IInfoDeclaracion } from "@/shared/types/Querys/IInfoDeclaracion";
+import { NombreEmpresa } from "@/shared/components/NombreEmpresa";
 import {
   situacionVencimiento,
   textoVencimiento,
@@ -43,7 +44,10 @@ export const Info = ({ statement }: { statement: IInfoDeclaracion }) => {
     <Card className="w-full">
       <CardHeader className="bg-slate-100 text-black py-4 mb-4 rounded-sm">
         <CardTitle className="text-center text-2xl font-bold">
-          {statement.nombre_empresa}
+          <NombreEmpresa
+            nombre={statement.nombre_empresa}
+            eliminada={statement.empresa_eliminada}
+          />
         </CardTitle>
       </CardHeader>
       <CardContent>

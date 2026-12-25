@@ -80,6 +80,7 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
   const [desmarcar, setDesmarcar] = useState<{
     pagosPanelId: number;
     mes: number;
+    ddjjEliminada?: boolean;
   } | null>(null);
   const [desmarcando, setDesmarcando] = useState(false);
 
@@ -283,7 +284,14 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
                       <TableCell>{formatFecha(row.fecha_pago)}</TableCell>
                       <TableCell>{estadoBadge(row.estado)}</TableCell>
                       <TableCell>
-                        {row.declaracion_jurada_id ? (
+                        {row.ddjj_eliminada ? (
+                          <p className="min-w-[96px] text-xs text-muted-foreground">
+                            Cobro de la DDJJ #{row.declaracion_jurada_id},
+                            eliminada
+                            {row.suma_en_periodo === false &&
+                              ". No suma en estos totales: el mes ya cuenta otro cobro"}
+                          </p>
+                        ) : row.declaracion_jurada_id ? (
                           <button
                             type="button"
                             className="text-indigo-600 underline-offset-2 hover:underline"
@@ -304,13 +312,15 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
                           <div className="flex justify-end gap-2">
                             {/* También en las Pagado: hay que poder corregir una
                                 fecha mal cargada sin desconfirmar el pago. */}
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirmMonth(row.mes)}
-                            >
-                              {row.estado === "Pagado" ? "Editar" : "Confirmar"}
-                            </Button>
+                            {!row.ddjj_eliminada && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setConfirmMonth(row.mes)}
+                              >
+                                {row.estado === "Pagado" ? "Editar" : "Confirmar"}
+                              </Button>
+                            )}
                             {row.estado === "Pagado" && row.pagos_panel_id && (
                               // Desmarcar: vuelve a Pendiente sólo en el Panel.
                               <Button
@@ -320,6 +330,7 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
                                   setDesmarcar({
                                     pagosPanelId: row.pagos_panel_id as number,
                                     mes: row.mes,
+                                    ddjjEliminada: row.ddjj_eliminada,
                                   })
                                 }
                               >
@@ -373,7 +384,9 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
           <AlertDialogHeader>
             <AlertDialogTitle>¿Desmarcar el pago?</AlertDialogTitle>
             <AlertDialogDescription>
-              {desmarcar
+              {desmarcar?.ddjjEliminada
+                ? `La declaración de ${mesLargo(desmarcar.mes)} ${year} fue eliminada: si desmarcás este cobro, deja de contarse en los totales y no se puede volver a marcar.`
+                : desmarcar
                 ? `El pago de ${mesLargo(desmarcar.mes)} ${year} volverá a estado Pendiente en el Panel. No modifica la declaración jurada. Se puede volver a confirmar después.`
                 : ""}
             </AlertDialogDescription>

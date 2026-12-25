@@ -16,8 +16,12 @@ pnpm test     # node --test test/*.test.mjs (Node's built-in runner, no dependen
 
 Tests are minimal: `test/*.test.mjs` cover pure helpers only (affiliates search, Panel de
 Pagos "Al día", the first-upload month, the Mejoras list…). They import the `.ts` file directly through
-Node's type stripping, so a helper under test must not import anything at runtime
-(`import type` is fine). There is no component/browser test setup.
+Node's type stripping, so a helper under test must not import other app files at runtime
+(`import type` and npm packages are fine; `leerExcelDeclaracion.test.mjs` resolves `@/` with
+`registerHooks`). There is no component/browser test setup.
+
+**Before publishing, run `pnpm test`, `npx tsc --noEmit`, `pnpm lint` and `pnpm build`**: there is
+no CI, and merging to `main` deploys to production on Vercel.
 
 Production runs through a custom Node server under PM2, not `next start`:
 `server.js` (custom `createServer` wrapper, hostname `uesevi.org.ar` in production) launched by
@@ -102,7 +106,9 @@ computes union contributions. The upload/validation flow is
 `constants/excelSchema.ts` (`REQUIRED_COLUMNS`, header keys are accent-stripped and
 snake_cased: `categora`, `sueldo_bsico`). `src/shared/utils/validateStatementRows.ts` mirrors
 the backend's `employeeImportValidation.js` so companies see per-row errors before uploading —
-if backend validation changes, change both.
+if backend validation changes, change both. The file is read by
+`src/shared/utils/leerExcelDeclaracion.ts`: SheetJS drops cells holding a formula error, so they
+look empty and would count as $0; `importesConError` tells them apart.
 
 **Contributions**: aporte sindical 3% (affiliated only), FAS 1%, aporte solidario 2%
 (non-affiliated only). Read the long comment block at the top of
@@ -126,6 +132,11 @@ through `estaAlDia` / `tienePendientes` / `tieneSinDdjj` in `helpers.ts`, which 
 `deuda_otros_anios`. In `ConfirmarPago.tsx` the interest is calculated on open only when the
 period has nothing saved in the panel yet; once saved, only user actions (changing the date,
 re-checking the box) recalculate it: a saved amount must survive opening the dialog.
+Deleting a paid DDJJ keeps its payment: the API returns it as an extra history row with
+`ddjj_eliminada` (it can only be unmarked; `suma_en_periodo: false` means the month already counts
+another payment) and as `cobro_eliminada` in the grid cell and the
+proposal. An approved DDJJ (`estado = 1`) is **not** a paid one: approving only validates the amount.
+Declaraciones also lists the DDJJ of deleted companies (`empresa_eliminada`), via `NombreEmpresa`.
 
 ## Conventions
 

@@ -9,6 +9,7 @@ import InteresesDialog from "../Dialog/InteresesDialog";
 import Link from "next/link";
 import { ChangeExpiration } from "../Dialog/ChangeExpirationDialog";
 import { DeleteDialog } from "../Dialog/DeleteDialog";
+import { NombreEmpresa } from "@/shared/components/NombreEmpresa";
 
 export const createColumns = (
   changeState: (updateItem: IDeclaracion) => void,
@@ -17,6 +18,12 @@ export const createColumns = (
   {
     accessorKey: "nombre_empresa",
     header: "Empresa",
+    cell: ({ row }) => (
+      <NombreEmpresa
+        nombre={row.original.nombre_empresa}
+        eliminada={row.original.empresa_eliminada}
+      />
+    ),
   },
   {
     accessorKey: "cuit_empresa",

@@ -36,7 +36,7 @@ export const ToggleEmpresa = ({
     const result = await updateData("forms/:id/company", data.id, formData);
 
     if (!result.ok) {
-      console.error("Failed to update company");
+      toast.error(result.message || "No se pudo cambiar la empresa");
       return;
     }
 

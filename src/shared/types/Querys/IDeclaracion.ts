@@ -18,4 +18,5 @@ export interface IDeclaracion {
   modified: Date;
   nombre_empresa: string;
   cuit_empresa: string;
+  empresa_eliminada?: boolean;
 }

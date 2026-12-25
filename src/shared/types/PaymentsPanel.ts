@@ -38,6 +38,8 @@ export interface MesCelda {
   aplica_interes: boolean;
   /** Solo vista caja: qué períodos (meses de DDJJ) componen el monto del mes. */
   periodos?: CajaPeriodo[];
+  /** Cobrado de una DDJJ de este mes que después se eliminó. */
+  cobro_eliminada?: number;
 }
 
 /** Deuda de una empresa en un año distinto del que muestra el panel. */
@@ -91,6 +93,10 @@ export interface HistorialRow {
   /** id en pagos_panel; null si todavía no se guardó nada para el período. */
   pagos_panel_id: number | null;
   observaciones: string | null;
+  /** true => cobro cuya declaración se eliminó: no hay DDJJ para abrir ni editar. */
+  ddjj_eliminada?: boolean;
+  /** false => no suma en los totales por período: el mes ya cuenta otro cobro. */
+  suma_en_periodo?: boolean;
 }
 
 /** GET /payments-panel/company/:idCompany — detalle. */
@@ -121,6 +127,8 @@ export interface ProposalResponse {
   aplica_interes: boolean;
   observaciones: string | null;
   pagos_panel_id: number | null;
+  /** Cobrado de una DDJJ de este mes que después se eliminó. */
+  cobro_eliminada?: number;
 }
 
 /** POST /payments-panel/interest/preview. */

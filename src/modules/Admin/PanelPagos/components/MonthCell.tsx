@@ -39,12 +39,25 @@ export default function MonthCell({ cell, mode = "periodo" }: Props) {
     return () => document.removeEventListener("mousedown", handle);
   }, [open]);
 
+  // Va aparte del monto del mes: si se presentó otra DDJJ, la celda es de la nueva.
+  const cobroEliminada = (cell.cobro_eliminada ?? 0) > 0 && (
+    <p
+      className="px-1 text-xs leading-tight text-emerald-600"
+      title="Cobro de una declaración de este mes que después se eliminó"
+    >
+      Cobrado {formatCurrency(cell.cobro_eliminada)}
+      <br />
+      (DDJJ eliminada)
+    </p>
+  );
+
   if (vacio) {
     return (
       <div className="w-full px-2 py-2 text-center">
         <span className="text-sm text-gray-400 whitespace-nowrap">
           {esCaja ? "—" : "Sin DDJJ"}
         </span>
+        {cobroEliminada}
       </div>
     );
   }
@@ -79,6 +92,7 @@ export default function MonthCell({ cell, mode = "periodo" }: Props) {
           {subLinea}
         </span>
       </button>
+      {cobroEliminada}
 
       {/* Popup flotante — no modifica la altura de la fila */}
       {open && (
