@@ -40,6 +40,13 @@ export interface MesCelda {
   periodos?: CajaPeriodo[];
 }
 
+/** Deuda de una empresa en un año distinto del que muestra el panel. */
+export interface DeudaOtroAnio {
+  year: number;
+  pendientes: number; // DDJJ vencidas sin pagar
+  sin_ddjj: number; // períodos vencidos sin presentar
+}
+
 /** Una fila (empresa) de la grilla principal. */
 export interface GridRow {
   empresa_id: number;
@@ -53,6 +60,9 @@ export interface GridRow {
   // declarar). "Al día" sólo si este y meses_pendientes son 0. Opcional: una
   // API anterior no lo manda y se toma como 0.
   meses_sin_ddjj?: number;
+  // Lo que debe de otros años (vacío si nada): el panel muestra uno por vez y
+  // sin esto en enero todas quedaban "Al día". Opcional, como el anterior.
+  deuda_otros_anios?: DeudaOtroAnio[];
 }
 
 /** GET /payments-panel/summary — tarjetas de resumen (doble total). */
@@ -92,6 +102,7 @@ export interface CompanyDetailResponse {
     totales: { fas: number; solidario: number; sindical: number; intereses: number };
     meses_pendientes: number;
     meses_sin_ddjj?: number;
+    deuda_otros_anios?: DeudaOtroAnio[];
   };
   historial: HistorialRow[];
 }

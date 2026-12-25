@@ -14,8 +14,8 @@ pnpm start    # next start
 pnpm test     # node --test test/*.test.mjs (Node's built-in runner, no dependencies)
 ```
 
-Tests are minimal: `test/*.test.mjs` cover pure helpers only (today, the affiliates search in
-`src/modules/Admin/Usuarios/Afiliados/helpers.ts`). They import the `.ts` file directly through
+Tests are minimal: `test/*.test.mjs` cover pure helpers only (affiliates search, Panel de
+Pagos "Al día", the first-upload month, the Mejoras list…). They import the `.ts` file directly through
 Node's type stripping, so a helper under test must not import anything at runtime
 (`import type` is fine). There is no component/browser test setup.
 
@@ -121,6 +121,11 @@ row, not the salary the company declared.
 **Panel de Pagos** (`src/modules/Admin/PanelPagos/`): the summary cards toggle between
 `mode=periodo` (accrual) and `mode=caja` (by actual payment date); the grid is deliberately
 always by period. Month selects are labeled "mes (mes vencido)" via `mesConVencido`.
+"Al día" means nothing owed in **any** year since 2025, not just the selected one: always go
+through `estaAlDia` / `tienePendientes` / `tieneSinDdjj` in `helpers.ts`, which read the API's
+`deuda_otros_anios`. In `ConfirmarPago.tsx` the interest is calculated on open only when the
+period has nothing saved in the panel yet; once saved, only user actions (changing the date,
+re-checking the box) recalculate it: a saved amount must survive opening the dialog.
 
 ## Conventions
 

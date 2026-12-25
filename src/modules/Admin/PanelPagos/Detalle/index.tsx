@@ -40,6 +40,7 @@ import { fetchData, postData } from "@/services/mysql/functions";
 import { CompanyDetailResponse } from "@/shared/types/PaymentsPanel";
 import { ChevronLeft } from "lucide-react";
 import {
+  detalleDeudaOtrosAnios,
   estaAlDia,
   formatCurrency,
   formatFecha,
@@ -194,6 +195,11 @@ export default function PanelPagosDetalle({ idEmpresa }: { idEmpresa: string }) 
                 {(header.meses_sin_ddjj ?? 0) > 0 && (
                   <p className="mt-1 text-xl font-bold text-amber-600">
                     {textoSinDdjj(header.meses_sin_ddjj ?? 0)}
+                  </p>
+                )}
+                {(header.deuda_otros_anios ?? []).length > 0 && (
+                  <p className="mt-1 whitespace-pre-line text-sm font-semibold text-red-600">
+                    {detalleDeudaOtrosAnios(header.deuda_otros_anios ?? [])}
                   </p>
                 )}
               </>

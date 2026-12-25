@@ -1,6 +1,7 @@
 export interface DebtorCompany {
-  id: number;
+  empresa_id: number;
   nombre: string;
   cuit: string;
-  total_deuda: number;
+  periodos: number; // declaraciones vencidas sin pagar
+  total_deuda: number; // sin interés por mora
 }

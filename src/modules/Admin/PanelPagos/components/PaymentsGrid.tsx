@@ -11,7 +11,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { GridRow, PanelMode } from "@/shared/types/PaymentsPanel";
-import { estaAlDia, formatCurrency, mesCorto, textoSinDdjj } from "../helpers";
+import {
+  detalleDeudaOtrosAnios,
+  estaAlDia,
+  formatCurrency,
+  mesCorto,
+  textoDeudaOtrosAnios,
+  textoSinDdjj,
+} from "../helpers";
 import MonthCell from "./MonthCell";
 import { SearchX } from "lucide-react";
 
@@ -124,6 +131,15 @@ export default function PaymentsGrid({ rows, from, to, mode = "periodo", loading
                           title="Meses vencidos sin declaración jurada presentada"
                         >
                           {textoSinDdjj(row.meses_sin_ddjj ?? 0)}
+                        </Badge>
+                      )}
+                      {(row.deuda_otros_anios ?? []).length > 0 && (
+                        <Badge
+                          variant="outline"
+                          className="border-red-500 text-red-600"
+                          title={detalleDeudaOtrosAnios(row.deuda_otros_anios ?? [])}
+                        >
+                          {textoDeudaOtrosAnios(row.deuda_otros_anios ?? [])}
                         </Badge>
                       )}
                     </div>

@@ -1,13 +1,45 @@
 // Helpers del Panel de Pagos.
+import type { DeudaOtroAnio } from "@/shared/types/PaymentsPanel";
 
-/**
- * "Al día" = sin DDJJ impagas Y sin meses vencidos sin presentar. Antes sólo
- * miraba las impagas, y una empresa que no presentaba quedaba en verde.
- */
-export const estaAlDia = (fila: {
+interface FilaDeuda {
   meses_pendientes: number;
   meses_sin_ddjj?: number;
-}): boolean => fila.meses_pendientes === 0 && (fila.meses_sin_ddjj ?? 0) === 0;
+  deuda_otros_anios?: DeudaOtroAnio[];
+}
+
+/** Tiene DDJJ sin pagar, en el año que se muestra o vencidas en otro. */
+export const tienePendientes = (fila: FilaDeuda): boolean =>
+  fila.meses_pendientes > 0 ||
+  (fila.deuda_otros_anios ?? []).some((d) => d.pendientes > 0);
+
+/** Tiene meses vencidos sin presentar, en el año que se muestra o en otro. */
+export const tieneSinDdjj = (fila: FilaDeuda): boolean =>
+  (fila.meses_sin_ddjj ?? 0) > 0 ||
+  (fila.deuda_otros_anios ?? []).some((d) => d.sin_ddjj > 0);
+
+/**
+ * "Al día" = sin DDJJ impagas Y sin meses vencidos sin presentar, en cualquier
+ * año. Antes sólo miraba el año elegido: el 1 de enero todas pasaban a verde
+ * aunque debieran meses del año anterior.
+ */
+export const estaAlDia = (fila: FilaDeuda): boolean =>
+  !tienePendientes(fila) && !tieneSinDdjj(fila);
+
+/** "Debe 2025 y 2026": años a elegir en el filtro para ver esa deuda. */
+export const textoDeudaOtrosAnios = (deuda: DeudaOtroAnio[]): string =>
+  `Debe ${deuda.map((d) => d.year).join(" y ")}`;
+
+/** "2026: 3 sin pagar y 1 sin DDJJ", una línea por año. */
+export const detalleDeudaOtrosAnios = (deuda: DeudaOtroAnio[]): string =>
+  deuda
+    .map(({ year, pendientes, sin_ddjj }) => {
+      const partes = [
+        pendientes > 0 ? `${pendientes} sin pagar` : null,
+        sin_ddjj > 0 ? textoSinDdjj(sin_ddjj) : null,
+      ].filter(Boolean);
+      return `${year}: ${partes.join(" y ")}`;
+    })
+    .join("\n");
 
 export const textoSinDdjj = (cantidad: number): string =>
   `${cantidad} sin DDJJ`;

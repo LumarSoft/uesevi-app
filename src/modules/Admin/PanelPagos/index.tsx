@@ -15,7 +15,12 @@ import SummaryCards from "./components/SummaryCards";
 import Filters, { EstadoFiltro } from "./components/Filters";
 import PaymentsGrid from "./components/PaymentsGrid";
 import GestionEmpresasModal from "./components/GestionEmpresasModal";
-import { estaAlDia, mesConVencido } from "./helpers";
+import {
+  estaAlDia,
+  mesConVencido,
+  tienePendientes,
+  tieneSinDdjj,
+} from "./helpers";
 
 const now = new Date();
 // Rango por defecto: 6 meses hacia atrás desde el mes actual (dentro del año).
@@ -84,6 +89,14 @@ export default function PanelPagosSection() {
     fetchSummary();
   }, [fetchSummary]);
 
+  // Al elegir un año se muestra desde enero, hasta el mes actual si es el año en
+  // curso: con el rango por defecto (los últimos 6 meses) no se veía lo que el
+  // aviso "Debe 2026" manda a buscar.
+  const cambiarAnio = (y: number) => {
+    setYear(y);
+    setFrom(1);
+    setTo(y === now.getFullYear() ? DEFAULT_TO : 12);
+  };
   const handleFromChange = (m: number) => {
     setFrom(m);
     if (m > to) setTo(m);
@@ -110,9 +123,9 @@ export default function PanelPagosSection() {
     if (estado === "aldia") {
       list = list.filter(estaAlDia);
     } else if (estado === "pendientes") {
-      list = list.filter((r) => r.meses_pendientes > 0);
+      list = list.filter(tienePendientes);
     } else if (estado === "sinddjj") {
-      list = list.filter((r) => (r.meses_sin_ddjj ?? 0) > 0);
+      list = list.filter(tieneSinDdjj);
     }
 
     list.sort((a, b) => {
@@ -203,7 +216,7 @@ export default function PanelPagosSection() {
 
         <Filters
           year={year}
-          onYearChange={setYear}
+          onYearChange={cambiarAnio}
           from={from}
           to={to}
           onFromChange={handleFromChange}
@@ -229,7 +242,9 @@ export default function PanelPagosSection() {
           Cada casillero muestra el monto (automático desde la DDJJ) y la fecha de
           pago. Click en el monto expande el desglose FAS / Ap. Solidario / Cuota
           Sindical / Intereses. El rango de meses controla cuántos se muestran a la
-          vez.
+          vez. &ldquo;Debe&rdquo; y un año, en la última columna, avisa que la
+          empresa tiene meses vencidos de ese año: para verlos, elegilo en el
+          filtro de año.
         </p>
       </CardContent>
 

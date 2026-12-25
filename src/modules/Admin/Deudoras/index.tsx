@@ -100,6 +100,11 @@ export default function DeudorasSection() {
     <Card className="shadow-lg">
       <CardHeader>
         <CardTitle className="text-xl font-bold">Empresas Deudoras</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Declaraciones vencidas desde 2025 que no figuran cobradas en el Panel de
+          Pagos, menos los pagos parciales. No incluye el interés por mora: se
+          calcula al cargar el pago, según la fecha.
+        </p>
       </CardHeader>
 
       <CardContent>
@@ -134,15 +139,17 @@ export default function DeudorasSection() {
                 </div>
               </TableHead>
               <TableHead className="font-bold">CUIT</TableHead>
+              <TableHead className="font-bold">Períodos</TableHead>
               <TableHead className="font-bold">Deuda Total</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredCompanies.length > 0 ? (
               filteredCompanies.map((company) => (
-                <TableRow key={company.id}>
+                <TableRow key={company.empresa_id}>
                   <TableCell>{company.nombre}</TableCell>
                   <TableCell>{company.cuit}</TableCell>
+                  <TableCell>{company.periodos}</TableCell>
                   <TableCell className="font-medium">
                     {formatCurrency(company.total_deuda)}
                   </TableCell>
@@ -150,7 +157,7 @@ export default function DeudorasSection() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={3} className="h-32 text-center">
+                <TableCell colSpan={4} className="h-32 text-center">
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <SearchX className="h-12 w-12 mb-2 text-gray-400" />
                     <p className="text-lg font-medium">Sin resultados</p>
