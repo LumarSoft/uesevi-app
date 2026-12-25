@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { filterDeclaraciones } from "@/shared/utils/filterDeclaraciones";
 import { IDeclaracion } from "@/shared/types/Querys/IDeclaracion";
@@ -31,6 +31,22 @@ export default function SearchCard({
   const [idEmployee, setIdEmployee] = useState<number | null>(null);
   const [employees, setEmployees] = useState<IEmpleado[] | []>([]);
   const [salaryEmployee, setSalaryEmployee] = useState([]);
+
+  // Las empresas eliminadas no vienen en el listado de empresas, pero sus
+  // declaraciones se conservan: se agregan acá para poder buscarlas.
+  const empresasDelBuscador = useMemo(() => {
+    const eliminadas = new Map<number, string>();
+    statements.forEach((s) => {
+      if (s.empresa_eliminada) eliminadas.set(s.empresa_id, s.nombre_empresa);
+    });
+    return [
+      ...companies,
+      ...Array.from(eliminadas, ([id, nombre]) => ({
+        id,
+        nombre: `${nombre} (eliminada)`,
+      })),
+    ];
+  }, [companies, statements]);
 
   useEffect(() => {
     const savedState = sessionStorage.getItem("searchState");
@@ -152,7 +168,7 @@ export default function SearchCard({
 
         <CardContent className="flex-1 flex gap-4">
           <ComboboxCompanies
-            companies={companies}
+            companies={empresasDelBuscador}
             companyProp={company}
             setCompany={setCompany}
           />

@@ -24,7 +24,7 @@ export const ComboboxCompanies = ({
   companyProp,
   setCompany,
 }: {
-  companies: IEmpresa[];
+  companies: Pick<IEmpresa, "id" | "nombre">[];
   companyProp: number | null;
   setCompany: (companyId: number | null) => void;
 }) => {

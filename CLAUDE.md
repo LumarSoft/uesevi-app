@@ -19,6 +19,9 @@ Pagos "Al día", the first-upload month, the Mejoras list…). They import the `
 Node's type stripping, so a helper under test must not import anything at runtime
 (`import type` is fine). There is no component/browser test setup.
 
+**Before publishing, run `pnpm test`, `npx tsc --noEmit`, `pnpm lint` and `pnpm build`**: there is
+no CI, and merging to `main` deploys to production on Vercel.
+
 Production runs through a custom Node server under PM2, not `next start`:
 `server.js` (custom `createServer` wrapper, hostname `uesevi.org.ar` in production) launched by
 `ecosystem.config.cjs` (`pm2 start ecosystem.config.cjs --env production`).
@@ -126,6 +129,10 @@ through `estaAlDia` / `tienePendientes` / `tieneSinDdjj` in `helpers.ts`, which 
 `deuda_otros_anios`. In `ConfirmarPago.tsx` the interest is calculated on open only when the
 period has nothing saved in the panel yet; once saved, only user actions (changing the date,
 re-checking the box) recalculate it: a saved amount must survive opening the dialog.
+Deleting a paid DDJJ keeps its payment: the API returns it as an extra history row with
+`ddjj_eliminada` (it can only be unmarked) and as `cobro_eliminada` in the grid cell and the
+proposal. An approved DDJJ (`estado = 1`) is **not** a paid one: approving only validates the amount.
+Declaraciones also lists the DDJJ of deleted companies (`empresa_eliminada`), via `NombreEmpresa`.
 
 ## Conventions
 

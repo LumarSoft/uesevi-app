@@ -65,6 +65,9 @@ const handleResponse = async (response: Response, esLogin = false) => {
       // Detalle fila por fila que devuelve la API cuando falla la validación
       // de un Excel (importación / rectificación de declaraciones juradas).
       errors: errorDetails.errors || null,
+      // true sólo si el rechazo lo contestó la API. Con la conexión cortada o un
+      // 502 de un intermediario no se sabe si el pedido llegó a guardarse.
+      rechazoDeLaApi: errorDetails.ok === false,
       data: null,
     };
   }

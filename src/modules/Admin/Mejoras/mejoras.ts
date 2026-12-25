@@ -35,6 +35,46 @@ export interface Mejora {
 
 export const MEJORAS: Mejora[] = [
   {
+    fecha: "2026-12-25",
+    titulo: "Eliminar una declaración cobrada ya no borra el cobro",
+    detalle:
+      "Al eliminar una declaración que tenía el pago confirmado, el cobro desaparecía de los totales. Ahora se conserva, con la leyenda de a qué declaración pertenecía. Si después se presenta de nuevo ese mes, al confirmar el pago se avisa que ya había un cobro, para no contarlo dos veces.",
+    dondeVerlo: [
+      "Panel de Pagos → una empresa → \"Historial de pagos\", columna \"Origen\".",
+      "En la grilla del Panel de Pagos aparece \"Cobrado … (DDJJ eliminada)\" en ese mes.",
+    ],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-25",
+    titulo: "Las declaraciones de una empresa eliminada dicen de quién eran",
+    detalle:
+      "Al eliminar una empresa, sus declaraciones dejaban de aparecer. Ahora siguen en Declaraciones con el nombre y la leyenda \"Empresa eliminada\". También volvieron las de empresas eliminadas antes: de ésas sólo quedó el número.",
+    dondeVerlo: [
+      "Declaraciones → en el buscador, las empresas eliminadas aparecen al final de la lista.",
+    ],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-25",
+    titulo: "Fichas de afiliación: se elimina la ficha correcta",
+    detalle:
+      "Después de cambiarle la empresa a una ficha sin CUIL, todas las fichas sin CUIL se veían iguales y se podía eliminar otra por error. Quedó corregido, y al eliminar se muestran los datos de la ficha para confirmar que es ésa.",
+    dondeVerlo: ["Fichas de afiliación → botón rojo de cada fila."],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
+    fecha: "2026-12-24",
+    titulo: "La sesión dura tres horas",
+    detalle:
+      "Antes se cerraba a la hora de haber ingresado, aunque se estuviera trabajando. Ahora dura tres horas, tanto en el panel como en el portal de empresas.",
+    area: "Todo el sistema",
+    tipo: "Mejora",
+  },
+  {
     fecha: "2026-12-24",
     titulo: "El Panel de Pagos avisa si una empresa debe de otro año",
     detalle:

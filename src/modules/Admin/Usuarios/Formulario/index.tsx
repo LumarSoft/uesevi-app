@@ -18,8 +18,10 @@ const AdminFormularioModule = ({
   const [formulario, setFormulario] = useState(forms);
 
   const handleUpdate = (updatedItem: IFormulario) => {
+    // Por id, no por CUIL: casi la mitad de las fichas no lo tiene, y al cambiarle
+    // la empresa a una, todas ésas pasaban a mostrar (y a borrar) la misma ficha.
     const newData = formulario.map((item) =>
-      item.cuil === updatedItem.cuil ? updatedItem : item
+      item.id === updatedItem.id ? updatedItem : item
     );
     setFormulario(newData);
   };

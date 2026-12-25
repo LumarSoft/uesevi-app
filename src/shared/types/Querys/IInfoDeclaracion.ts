@@ -1,6 +1,7 @@
 export interface IInfoDeclaracion {
   id: number;
   nombre_empresa: string;
+  empresa_eliminada?: boolean;
   cantidad_empleados_declaracion: number;
   cantidad_afiliados_declaracion: number;
   year: number;

@@ -27,7 +27,11 @@ export const DeleteDialog = ({
     try {
       const result = await deleteData("statements/:id", statement.id);
       if (result.ok) {
-        toast.success("Declaración jurada eliminada");
+        toast.success(
+          result.data?.cobroConservado
+            ? "Declaración jurada eliminada. El cobro se conservó en el Panel de Pagos."
+            : "Declaración jurada eliminada"
+        );
         deleteStatement(statement.id);
       } else {
         // El borrado puede fallar en la base: antes la API respondía 200 igual
@@ -52,16 +56,19 @@ export const DeleteDialog = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Estas seguro que quieres eliminar la declaración jurada
+            ¿Seguro que querés eliminar la declaración {statement.mes}/
+            {statement.year} de {statement.nombre_empresa}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Esta acción no se puede deshacer y eliminará la declaración jurada
+            Se borra la declaración con su nómina y no se puede deshacer. Si ya
+            tenía un pago confirmado en el Panel de Pagos, el cobro no se borra:
+            queda con la leyenda de que pertenecía a esta declaración.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={handleDelete}>
-            Continuar
+            Sí, eliminar
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

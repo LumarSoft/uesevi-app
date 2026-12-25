@@ -46,16 +46,19 @@ export const Delete = ({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Estas seguro que desea eliminar?</AlertDialogTitle>
+          <AlertDialogTitle>
+            ¿Seguro que querés eliminar {data.nombre}?
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Estas a punto de eliminar {data.nombre} de forma permanente. Esta
-            accion no se puede deshacer.
+            La empresa sale de todos los listados y no puede volver a ingresar.
+            Sus declaraciones no se borran: siguen en Declaraciones con la
+            leyenda &ldquo;Empresa eliminada&rdquo;. No se puede deshacer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={handleDelete}>
-            Continuar
+            Sí, eliminar
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

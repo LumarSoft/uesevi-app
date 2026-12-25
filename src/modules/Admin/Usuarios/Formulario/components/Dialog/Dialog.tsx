@@ -15,7 +15,8 @@ import React from "react";
 
 export const DialogComponent = ({ data }: { data: IFormulario }) => {
   // Función para formatear la fecha en dd/mm/yy
-  const formatFecha = (fechaString: string) => {
+  const formatFecha = (fechaString: string | null) => {
+    if (!fechaString) return ""; // sin fecha salía "31/12/69"
     const fecha = new Date(fechaString);
     const dia = String(fecha.getDate()).padStart(2, "0");
     const mes = String(fecha.getMonth() + 1).padStart(2, "0"); // Los meses empiezan desde 0

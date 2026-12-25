@@ -31,16 +31,16 @@ export const DeleteInsc = ({
       const result = await deleteData("forms/:id", data.id);
       if (!result.ok) {
         console.error("Failed to delete form");
-        toast.error("No se pudo eliminar el formulario");
+        toast.error("No se pudo eliminar la ficha");
         return;
       }
 
       onDelete?.(data.id);
 
-      toast.success("Formulario eliminado correctamente");
+      toast.success("Ficha eliminada correctamente");
     } catch (error) {
       console.error(error);
-      toast.error("No se pudo eliminar el formulario");
+      toast.error("No se pudo eliminar la ficha");
     } finally {
       setIsDeleting(false);
     }
@@ -60,10 +60,26 @@ export const DeleteInsc = ({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Esta acción eliminará permanentemente el formulario de {data.nombre}{" "}
-            {data.apellido}.
+          <AlertDialogTitle>
+            ¿Seguro que querés eliminar esta ficha de afiliación?
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-2">
+              <p className="font-medium text-foreground">
+                {data.nombre} {data.apellido}
+              </p>
+              <p>
+                {[
+                  data.cuil ? `CUIL ${data.cuil}` : "Sin CUIL",
+                  data.dni ? `DNI ${data.dni}` : null,
+                  data.empresa || null,
+                  data.created ? `alta ${data.created}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <p>No se puede deshacer.</p>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -73,7 +89,7 @@ export const DeleteInsc = ({
             className="bg-red-600 hover:bg-red-700"
             disabled={isDeleting}
           >
-            {isDeleting ? "Eliminando..." : "Eliminar"}
+            {isDeleting ? "Eliminando..." : "Sí, eliminar"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
