@@ -20,7 +20,7 @@ import {
   ProposalResponse,
   InterestPreview,
 } from "@/shared/types/PaymentsPanel";
-import { formatCurrency, mesLargo } from "../helpers";
+import { formatCurrency, mesLargo, totalDelPago } from "../helpers";
 
 interface Props {
   open: boolean;
@@ -49,6 +49,9 @@ export default function ConfirmarPago({
   const [observaciones, setObservaciones] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Mientras se calcula el interés no se puede guardar: el total que se ve
+  // todavía no es el que quedaría registrado.
+  const [calculando, setCalculando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Último cálculo pedido: si después se cambia la fecha o se escribe el interés
   // a mano, se descarta la respuesta que llegue tarde.
@@ -64,7 +67,12 @@ export default function ConfirmarPago({
   // interés acordado a mano se reemplazaba solo y "Guardar cambios" lo pisaba.
   const recalcularInteres = (ddjjId: number | null | undefined, fecha: string) => {
     const calculo = ++calculoRef.current;
-    if (!fecha || !ddjjId) return;
+    setError(null);
+    if (!fecha || !ddjjId) {
+      setCalculando(false);
+      return;
+    }
+    setCalculando(true);
     // Vacío mientras se calcula: si se guarda antes de la respuesta, o si falla, no
     // se manda un interés de otra fecha y lo calcula la API.
     setIntereses("");
@@ -73,12 +81,20 @@ export default function ConfirmarPago({
     fd.append("fecha_pago", fecha);
     postData("payments-panel/interest/preview", fd)
       .then((res) => {
+        if (calculo !== calculoRef.current) return;
         const data: InterestPreview = res?.data;
-        if (data && calculo === calculoRef.current) {
-          setIntereses(String(data.interes));
+        setCalculando(false);
+        if (data) setIntereses(String(data.interes));
+        else {
+          setError(
+            "No se pudo mostrar el interés. Si guardás igual, el sistema lo calcula y lo suma al total."
+          );
         }
       })
-      .catch((e) => console.error("Error preview interés:", e));
+      .catch((e) => {
+        console.error("Error preview interés:", e);
+        if (calculo === calculoRef.current) setCalculando(false);
+      });
   };
 
   // Cargar el estado actual del período: propuesta desde la DDJJ vigente MÁS lo
@@ -88,6 +104,7 @@ export default function ConfirmarPago({
     if (!open) return;
     setError(null);
     setLoading(true);
+    setCalculando(false);
     calculoRef.current++;
     fetchData(`payments-panel/proposal/${idCompany}/${year}/${month}`)
       .then((res) => {
@@ -128,15 +145,21 @@ export default function ConfirmarPago({
       recalcularInteres(proposal?.declaracion_jurada_id, fechaPago);
     } else {
       calculoRef.current++;
+      setCalculando(false);
+      setError(null);
       setIntereses("0");
     }
   };
 
-  const total =
-    (Number(fas) || 0) +
-    (Number(solidario) || 0) +
-    (Number(sindical) || 0) +
-    (Number(intereses) || 0);
+  const total = totalDelPago(
+    proposal,
+    {
+      fas: Number(fas) || 0,
+      solidario: Number(solidario) || 0,
+      sindical: Number(sindical) || 0,
+    },
+    Number(intereses) || 0
+  );
 
   const sinDdjj = proposal?.estado === "Sin DDJJ" || !proposal?.declaracion_jurada_id;
   // Ya confirmado: el diálogo pasa a modo edición (se puede corregir la fecha
@@ -249,6 +272,7 @@ export default function ConfirmarPago({
                 disabled={!aplicaInteres}
                 onChange={(e) => {
                   calculoRef.current++;
+                  setCalculando(false);
                   setIntereses(e.target.value);
                 }}
                 className={
@@ -283,7 +307,11 @@ export default function ConfirmarPago({
             </div>
             <div>
               <Label>Total (incluye intereses)</Label>
-              <Input value={formatCurrency(total)} readOnly className="font-semibold" />
+              <Input
+                value={calculando ? "Calculando…" : formatCurrency(total)}
+                readOnly
+                className="font-semibold"
+              />
             </div>
             <div className="sm:col-span-3">
               <Label>Observaciones</Label>
@@ -302,20 +330,20 @@ export default function ConfirmarPago({
           <DialogFooter className="gap-2">
             {yaPagado ? (
               // Ya está confirmado: sólo se guardan las correcciones.
-              <Button disabled={saving} onClick={() => handleSave(false)}>
+              <Button disabled={saving || calculando} onClick={() => handleSave(false)}>
                 {saving ? "Guardando…" : "Guardar cambios"}
               </Button>
             ) : (
               <>
                 <Button
                   variant="outline"
-                  disabled={saving}
+                  disabled={saving || calculando}
                   onClick={() => handleSave(false)}
                 >
                   Guardar ajuste
                 </Button>
                 <Button
-                  disabled={saving || !fechaPago}
+                  disabled={saving || calculando || !fechaPago}
                   onClick={() => handleSave(true)}
                 >
                   {saving ? "Guardando…" : "Confirmar pago"}

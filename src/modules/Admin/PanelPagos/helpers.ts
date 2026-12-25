@@ -41,6 +41,24 @@ export const detalleDeudaOtrosAnios = (deuda: DeudaOtroAnio[]): string =>
     })
     .join("\n");
 
+/**
+ * Total del diálogo de pago. Una DDJJ vieja sin desglose (los tres aportes en 0)
+ * se cobra por lo declarado más el interés, igual que en la grilla: sumando sólo
+ * los aportes, el total mostraba nada más que el interés.
+ */
+export const totalDelPago = (
+  propuesta: { fas: number; solidario: number; sindical: number; subtotal: number } | null,
+  aportes: { fas: number; solidario: number; sindical: number },
+  intereses: number
+): number => {
+  const suma = aportes.fas + aportes.solidario + aportes.sindical;
+  const sinDesglose =
+    !!propuesta &&
+    propuesta.fas + propuesta.solidario + propuesta.sindical === 0;
+  const base = suma === 0 && sinDesglose ? Number(propuesta.subtotal) || 0 : suma;
+  return base + intereses;
+};
+
 export const textoSinDdjj = (cantidad: number): string =>
   `${cantidad} sin DDJJ`;
 
