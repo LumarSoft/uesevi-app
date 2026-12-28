@@ -2,6 +2,8 @@
 import Header from "@/shared/components/Header/Header";
 import Sidebar from "@/shared/components/SidebarAdmin/Sidebar";
 import RecorridoMejoras from "@/modules/Admin/Mejoras/recorrido/RecorridoMejoras";
+import SaludoAnioNuevo from "@/shared/components/SaludoAnioNuevo/SaludoAnioNuevo";
+import { useSaludoAnioNuevo } from "@/shared/hooks/useSaludoAnioNuevo";
 import { ThemeProvider } from "next-themes";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -19,6 +21,7 @@ export default function SidebarLayout({
   children: React.ReactNode;
 }>) {
   const router = useRouter();
+  const { abierto: saludoAbierto } = useSaludoAnioNuevo();
 
   useEffect(() => {
     // Se mira antes del chequeo, que borra el token vencido: si había sesión y
@@ -45,8 +48,10 @@ export default function SidebarLayout({
           {children}
         </main>
       </div>
-      {/* Presentación de la sección Mejoras: sólo en el panel, una vez. */}
-      <RecorridoMejoras />
+      <SaludoAnioNuevo />
+      {/* Presentación de la sección Mejoras: sólo en el panel, una vez. Espera
+          a que se cierre el saludo de año nuevo. */}
+      {!saludoAbierto && <RecorridoMejoras />}
     </ThemeProvider>
   );
 }
