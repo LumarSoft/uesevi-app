@@ -35,6 +35,17 @@ export interface Mejora {
 
 export const MEJORAS: Mejora[] = [
   {
+    fecha: "2026-12-28",
+    titulo: "El Panel de Pagos controla el año de la fecha de pago",
+    detalle:
+      "Si en el año se escribía \"26\" en lugar de \"2026\", el pago quedaba guardado en el año 26 y no aparecía en la vista por fecha de cobro. Ahora el sistema no lo guarda y pide el año completo. Además avisa si la fecha es anterior al mes declarado o todavía no llegó, pero en esos casos deja guardar igual.",
+    dondeVerlo: [
+      "Panel de Pagos → una empresa → confirmar o editar un pago, en \"Fecha de pago real\".",
+    ],
+    area: "Panel admin",
+    tipo: "Corrección",
+  },
+  {
     fecha: "2026-12-25",
     titulo: "Cargar o corregir un mes viejo ya no cambia los empleados actuales",
     detalle:

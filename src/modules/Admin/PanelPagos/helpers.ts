@@ -59,6 +59,37 @@ export const totalDelPago = (
   return base + intereses;
 };
 
+/**
+ * Controla la fecha de pago del diálogo.
+ * - `error`: el año no puede ser. Con "26", el navegador manda "0026-12-01". No se
+ *   guarda (la API tampoco lo acepta).
+ * - `aviso`: puede ser, pero suele ser un error de tipeo. Se puede guardar igual.
+ *
+ * @param fecha AAAA-MM-DD, como la da <input type="date">.
+ * @param hoy AAAA-MM-DD.
+ */
+export const controlarFechaPago = (
+  fecha: string,
+  mes: number,
+  year: number,
+  hoy: string
+): { error?: string; aviso?: string } => {
+  if (!fecha) return {};
+  const anio = Number(fecha.split("-")[0]);
+  if (!(anio >= 2000 && anio <= 2100)) {
+    return {
+      error: "El año de la fecha no es válido. Escribilo completo, por ejemplo 2026.",
+    };
+  }
+  if (fecha < `${year}-${String(mes).padStart(2, "0")}-01`) {
+    return {
+      aviso: `Es anterior a ${mesLargo(mes).toLowerCase()} de ${year}, el mes declarado. Revisá la fecha.`,
+    };
+  }
+  if (fecha > hoy) return { aviso: "Es una fecha que todavía no llegó. Revisala." };
+  return {};
+};
+
 export const textoSinDdjj = (cantidad: number): string =>
   `${cantidad} sin DDJJ`;
 
