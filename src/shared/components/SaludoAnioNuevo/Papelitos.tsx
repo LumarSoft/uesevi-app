@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect } from "react";
+
 // Dónde cae cada papelito: arriba y a los costados, sin tapar el texto del medio ni la X.
 const PAPELITOS = [
   { x: 24, y: 22, giro: -20 },
@@ -14,7 +18,54 @@ const PAPELITOS = [
 ];
 const COLORES = ["fill-primary", "fill-amber-400", "fill-rose-400", "fill-sky-400"];
 
+// El color de la app, ámbar, rosa y celeste, como los papelitos de arriba. La librería sólo acepta hexadecimales.
+const COLORES_ANIMACION = ["#3b82f6", "#fbbf24", "#fb7185", "#38bdf8"];
+
+/**
+ * La animación: un cañón de cada lado, dos disparos. La librería la dibuja en su propio canvas, por encima del
+ * diálogo y sin tapar los clics. Se descarga sólo cuando aparece el saludo y respeta "reducir movimiento".
+ */
+function useAnimacionConfeti(): void {
+  useEffect(() => {
+    let desmontado = false;
+    let frenar: (() => void) | undefined;
+
+    import("canvas-confetti")
+      .then(({ default: confetti }) => {
+        if (desmontado) return;
+        const disparar = () => {
+          const disparo = {
+            spread: 65,
+            // Menos y más lentos en un celular: no se van de la pantalla y el texto se puede leer.
+            particleCount: window.innerWidth < 640 ? 35 : 70,
+            startVelocity: Math.min(65, 25 + window.innerWidth / 30),
+            colors: COLORES_ANIMACION,
+            zIndex: 1000,
+            disableForReducedMotion: true,
+          };
+          void confetti({ ...disparo, angle: 60, origin: { x: 0, y: 0.75 } });
+          void confetti({ ...disparo, angle: 120, origin: { x: 1, y: 0.75 } });
+        };
+        disparar();
+        const segundo = setTimeout(disparar, 700);
+        frenar = () => {
+          clearTimeout(segundo);
+          confetti.reset();
+        };
+      })
+      // Si no se pudo descargar, el saludo está completo igual.
+      .catch(() => undefined);
+
+    return () => {
+      desmontado = true;
+      frenar?.();
+    };
+  }, []);
+}
+
 export function Papelitos() {
+  useAnimacionConfeti();
+
   return (
     <svg
       aria-hidden
