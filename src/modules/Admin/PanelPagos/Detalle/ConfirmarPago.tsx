@@ -20,7 +20,12 @@ import {
   ProposalResponse,
   InterestPreview,
 } from "@/shared/types/PaymentsPanel";
-import { formatCurrency, mesLargo, totalDelPago } from "../helpers";
+import {
+  controlarFechaPago,
+  formatCurrency,
+  mesLargo,
+  totalDelPago,
+} from "../helpers";
 
 interface Props {
   open: boolean;
@@ -62,13 +67,19 @@ export default function ConfirmarPago({
   const aInputDate = (v: string | null | undefined) =>
     v ? String(v).slice(0, 10) : "";
 
+  const controlar = (fecha: string) =>
+    // "sv-SE" da AAAA-MM-DD en hora local (toISOString adelanta un día a la noche).
+    controlarFechaPago(fecha, month, year, new Date().toLocaleDateString("sv-SE"));
+  const controlFecha = controlar(fechaPago);
+
   // Pide el interés automático para una fecha. Al abrir sólo se usa si el período
   // todavía no tiene nada guardado en el Panel: antes se recalculaba siempre, y un
   // interés acordado a mano se reemplazaba solo y "Guardar cambios" lo pisaba.
   const recalcularInteres = (ddjjId: number | null | undefined, fecha: string) => {
     const calculo = ++calculoRef.current;
     setError(null);
-    if (!fecha || !ddjjId) {
+    // Mientras se escribe el año pasan fechas como "0202-12-01": no se calculan.
+    if (!fecha || !ddjjId || controlar(fecha).error) {
       setCalculando(false);
       return;
     }
@@ -133,6 +144,7 @@ export default function ConfirmarPago({
 
   const cambiarFecha = (fecha: string) => {
     setFechaPago(fecha);
+    setError(null);
     if (aplicaInteres) recalcularInteres(proposal?.declaracion_jurada_id, fecha);
   };
 
@@ -168,6 +180,10 @@ export default function ConfirmarPago({
 
   const handleSave = async (confirmar: boolean) => {
     if (!proposal?.declaracion_jurada_id) return;
+    if (controlFecha.error) {
+      setError(`No se guardó. ${controlFecha.error}`);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -290,6 +306,17 @@ export default function ConfirmarPago({
                 }
               />
             </div>
+            {(controlFecha.error || controlFecha.aviso) && (
+              // En la columna libre de la fila: debajo del campo cambiaba el alto del
+              // diálogo, que está centrado, y se perdía el clic siguiente.
+              <p
+                className={`self-end text-xs ${
+                  controlFecha.error ? "text-red-500" : "text-amber-700"
+                }`}
+              >
+                {controlFecha.error ?? controlFecha.aviso}
+              </p>
+            )}
             <div className="sm:col-span-3">
               <div className="flex items-start gap-2 rounded-md border p-3">
                 <Checkbox

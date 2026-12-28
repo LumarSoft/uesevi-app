@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  controlarFechaPago,
   detalleDeudaOtrosAnios,
   estaAlDia,
   textoDeudaOtrosAnios,
@@ -56,4 +57,23 @@ test("el total del pago suma los aportes, o lo declarado si no hay desglose", ()
   assert.equal(totalDelPago(sinDesglose, cero, 5000), 105000);
   assert.equal(totalDelPago(sinDesglose, aportes, 0), 600);
   assert.equal(totalDelPago(null, cero, 0), 0);
+});
+
+test("fecha de pago: el año a medio escribir es un error y no se puede guardar", () => {
+  const control = (fecha) => controlarFechaPago(fecha, 11, 2026, "2026-12-28");
+  for (const fecha of ["0026-12-01", "0202-12-01", "1926-12-01", "20226-12-01"]) {
+    assert.ok(control(fecha).error, fecha);
+  }
+  // Sin fecha se puede guardar el ajuste.
+  for (const fecha of ["", "2026-12-01", "2026-11-01", "2026-12-28"]) {
+    assert.deepEqual(control(fecha), {}, fecha);
+  }
+});
+
+test("fecha de pago: anterior al mes declarado o futura avisa, pero deja guardar", () => {
+  const control = (fecha) => controlarFechaPago(fecha, 10, 2026, "2026-11-30");
+  assert.match(control("2023-11-10").aviso, /anterior a octubre de 2026/);
+  assert.match(control("2026-09-30").aviso, /anterior a octubre de 2026/);
+  assert.match(control("2026-12-01").aviso, /todavía no llegó/);
+  for (const fecha of ["2023-11-10", "2026-12-01"]) assert.equal(control(fecha).error, undefined);
 });
